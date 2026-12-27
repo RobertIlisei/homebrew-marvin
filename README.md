@@ -16,7 +16,7 @@ That's it — MARVIN.app appears in `~/Applications`, the bundled sidecar starts
 
 > **First launch — one-time Gatekeeper step (macOS 26+).** MARVIN is ad-hoc signed (no paid Apple Developer membership), and macOS 26 kernel-kills ad-hoc bundles in `/Applications` — which is why the cask installs to `~/Applications`. On first double-click macOS shows "Apple could not verify…": click **Done**, then open **System Settings → Privacy & Security**, scroll to **Security**, find "MARVIN.app was blocked…", and click **Open Anyway**. It persists for the life of the install — you do it once. See [ADR-0027](https://github.com/RobertIlisei/MARVIN/blob/main/docs/decisions/0027-macos-26-gatekeeper-user-applications.md).
 
-You need an API key from the [Claude Console](https://platform.claude.com/) or from [OpenRouter](https://openrouter.ai). Paste it in **Settings → Authentication**. Usage is billed to that key. A Claude.ai subscription login is not a supported credential for MARVIN; see [Credentials](https://github.com/RobertIlisei/MARVIN/blob/main/docs/security/credentials.md).
+MARVIN works with your Claude Code login or with an API key. If you are signed in to Claude Code on this Mac (`claude auth login`), its turns run through Claude Code with that login and count towards your Claude plan. To use a key instead, from the [Claude Console](https://platform.claude.com/) or from [OpenRouter](https://openrouter.ai), paste it in **Settings → Authentication**; usage is billed to that key. See [credentials](https://github.com/RobertIlisei/MARVIN/blob/main/docs/security/credentials.md#using-your-claude-code-login) for Anthropic's rule on this.
 
 ## Update
 
@@ -55,7 +55,7 @@ Three pinned copies of the same key in two different repos. A tap-repo compromis
 
 ```bash
 brew install minisign
-VERSION=1.4.1   # whichever version you downloaded
+VERSION=1.4.3   # whichever version you downloaded
 curl -fLO "https://github.com/RobertIlisei/MARVIN/releases/download/v${VERSION}/MARVIN-${VERSION}-arm64.zip"
 curl -fLO "https://github.com/RobertIlisei/MARVIN/releases/download/v${VERSION}/MARVIN-${VERSION}-arm64.zip.minisig"
 curl -fLO https://raw.githubusercontent.com/RobertIlisei/MARVIN/main/.minisign-pubkey

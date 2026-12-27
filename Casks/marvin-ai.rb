@@ -41,7 +41,7 @@ MARVIN_MINISIGN_PUBKEY = <<~PUBKEY.freeze
 PUBKEY
 
 cask "marvin-ai" do
-  version "1.4.2"
+  version "1.4.3"
 
   # The release workflow stamps this sha into the run summary. Bump
   # it whenever you bump `version` above — Homebrew refuses to install
@@ -51,7 +51,7 @@ cask "marvin-ai" do
   # same URL + ".minisig" suffix. The signature is verifiable against
   # MARVIN_MINISIGN_PUBKEY (above) — Phase 1 of ADR-0026. Phase 2
   # will add a `preflight` step that auto-verifies before extracting.
-  sha256 "23493be7348dfddfff9bb90ad12aded08f79bd417af2d68da91554d3069d24a1"
+  sha256 "961eabaff2aa0da503349bcf8046b9725072067413d447a07b7b2b0cc161185f"
 
   url "https://github.com/RobertIlisei/MARVIN/releases/download/v#{version}/MARVIN-#{version}-arm64.zip"
 
@@ -130,9 +130,9 @@ cask "marvin-ai" do
       4. Find "MARVIN.app was blocked from use…" → click Open Anyway.
       5. Authorize with Touch ID or your password. You do this once.
 
-    MARVIN needs an API key, from the Claude Console or from OpenRouter.
-    Paste it in MARVIN → Settings → Authentication. Usage is billed to
-    that key.
+    MARVIN works with your Claude Code login (`claude auth login`) or
+    with an API key from the Claude Console or OpenRouter, which you
+    paste in MARVIN → Settings → Authentication.
 
     See:
       https://github.com/RobertIlisei/MARVIN#installation

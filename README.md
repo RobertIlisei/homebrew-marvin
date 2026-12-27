@@ -55,7 +55,7 @@ Three pinned copies of the same key in two different repos. A tap-repo compromis
 
 ```bash
 brew install minisign
-VERSION=1.4.0   # whichever version you downloaded
+VERSION=1.4.1   # whichever version you downloaded
 curl -fLO "https://github.com/RobertIlisei/MARVIN/releases/download/v${VERSION}/MARVIN-${VERSION}-arm64.zip"
 curl -fLO "https://github.com/RobertIlisei/MARVIN/releases/download/v${VERSION}/MARVIN-${VERSION}-arm64.zip.minisig"
 curl -fLO https://raw.githubusercontent.com/RobertIlisei/MARVIN/main/.minisign-pubkey

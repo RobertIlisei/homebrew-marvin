@@ -1,8 +1,21 @@
-# homebrew-marvin
+# Homebrew tap for MARVIN
 
-Homebrew tap for [MARVIN](https://github.com/RobertIlisei/MARVIN), the pair-programming AI assistant.
+[MARVIN](https://github.com/RobertIlisei/MARVIN-Rust) is a native macOS app for pair-programming with Claude: an editor, source control and a terminal around one assistant that plans, edits, tests and commits with you. You choose how much it may do without asking.
 
-> **Cask token:** `marvin-ai`, not `marvin`. The plain `marvin` token is taken by the [Amazing Marvin](https://www.amazingmarvin.com/) productivity app in the official `homebrew-cask` repo, so we disambiguate with the `-ai` suffix.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/RobertIlisei/MARVIN-Rust/main/docs/assets/main-window-dark.png">
+    <img src="https://raw.githubusercontent.com/RobertIlisei/MARVIN-Rust/main/docs/assets/main-window-light.png" alt="MARVIN's main window with an invented project: files on the left, a Swift file in the editor, and a chat tab where the assistant has finished a small change and run its tests" width="860">
+  </picture>
+</p>
+
+MARVIN is an independent project. It is not made or endorsed by Anthropic.
+
+## What you need
+
+- A Mac with Apple silicon and macOS 14 or later.
+- [Claude Code](https://code.claude.com/docs/en/setup) 2.1.354 or newer, which runs the turns. You install it yourself, as Anthropic describes; MARVIN finds it.
+- Access to Claude: an API key from the [Claude Console](https://platform.claude.com/) or [OpenRouter](https://openrouter.ai), or your login of Claude Code on this Mac. Anthropic asks for API keys in tools like this one, and MARVIN has no special approval. Read [what Anthropic says about the login](https://github.com/RobertIlisei/MARVIN-Rust/blob/main/docs/security/credentials.md#using-your-claude-code-login) before you choose it.
 
 ## Install
 
@@ -10,70 +23,36 @@ Homebrew tap for [MARVIN](https://github.com/RobertIlisei/MARVIN), the pair-prog
 brew install --cask robertilisei/marvin/marvin-ai
 ```
 
-Use the full name: Homebrew 6 and later asks you to trust a third-party tap, and the full name trusts this one cask.
+Use the full name: another app is called `marvin` in Homebrew's own list. MARVIN goes to the `Applications` folder in your home folder.
 
-That's it — MARVIN.app appears in `~/Applications`, the bundled sidecar starts with the app, and quitting MARVIN cleans it up. No Swift, Node, or pnpm install required on your machine.
+## Open it the first time
 
-> **First launch — one-time Gatekeeper step (macOS 26+).** MARVIN is ad-hoc signed (no paid Apple Developer membership), and macOS 26 kernel-kills ad-hoc bundles in `/Applications` — which is why the cask installs to `~/Applications`. On first double-click macOS shows "Apple could not verify…": click **Done**, then open **System Settings → Privacy & Security**, scroll to **Security**, find "MARVIN.app was blocked…", and click **Open Anyway**. It persists for the life of the install — you do it once. See [ADR-0027](https://github.com/RobertIlisei/MARVIN/blob/main/docs/decisions/0027-macos-26-gatekeeper-user-applications.md).
+Apple has not checked (notarized) MARVIN, so macOS does not open it at first. If you trust where you got it:
 
-MARVIN works with your Claude Code login or with an API key. If you are signed in to Claude Code on this Mac (`claude auth login`), its turns run through Claude Code with that login and count towards your Claude plan. To use a key instead, from the [Claude Console](https://platform.claude.com/) or from [OpenRouter](https://openrouter.ai), paste it in **Settings → Authentication**; usage is billed to that key. See [credentials](https://github.com/RobertIlisei/MARVIN/blob/main/docs/security/credentials.md#using-your-claude-code-login) for Anthropic's rule on this.
+1. Open MARVIN. macOS refuses. Click **Done**, not **Move to Bin**.
+2. Open **System Settings ▸ Privacy & Security**, scroll to **Security** and choose **Open Anyway**. The button is there for about an hour.
+
+macOS may ask again after an update.
 
 ## Update
 
-```bash
-brew upgrade --cask marvin-ai
-```
-
-## Uninstall
+MARVIN tells you when there is a new version. It does not install it. Quit MARVIN, then:
 
 ```bash
-brew uninstall --cask marvin-ai
-# or, to also wipe ~/.marvin and the log directory:
-brew uninstall --zap --cask marvin-ai
+brew update
+brew upgrade --cask robertilisei/marvin/marvin-ai
 ```
 
-## Architecture
-
-The cask downloads an ad-hoc-signed `MARVIN.app` from the [MARVIN releases](https://github.com/RobertIlisei/MARVIN/releases) and installs it to `~/Applications` (not `/Applications` — macOS 26 kernel-kills ad-hoc bundles launched from `/Applications`; see [ADR-0027](https://github.com/RobertIlisei/MARVIN/blob/main/docs/decisions/0027-macos-26-gatekeeper-user-applications.md)). Brew strips the `com.apple.quarantine` xattr during install; on macOS 26 the user still does the one-time "Open Anyway" above. See [ADR-0023](https://github.com/RobertIlisei/MARVIN/blob/main/docs/decisions/0023-brew-distributable-bundled-sidecar.md) for the full bundling design.
-
-Apple Silicon only for now (`depends_on arch: :arm64`). Intel Macs will need a separate build path; open an issue on the MARVIN repo if that's blocking you.
-
-## Release signing (ADR-0026)
-
-Every MARVIN release zip is signed with [minisign](https://jedisct1.github.io/minisign/). The signature lives alongside the zip on each GitHub Release as `MARVIN-<version>-arm64.zip.minisig`.
-
-**Public key** (pinned here, in [`Casks/marvin-ai.rb`](./Casks/marvin-ai.rb) as `MARVIN_MINISIGN_PUBKEY`, and in the [MARVIN repo's `.minisign-pubkey`](https://github.com/RobertIlisei/MARVIN/blob/main/.minisign-pubkey)):
-
-```
-untrusted comment: minisign public key 0794CFDFA5E629D5
-RWTVKeal38+UBwQ3tC8ETdPZkv8fFLchoXdtwi7UI9XMhaJWuUwx4QAQ
-```
-
-Three pinned copies of the same key in two different repos. A tap-repo compromise that swapped the cask's pubkey constant would be visibly inconsistent with the MARVIN repo's record — that's the defence.
-
-**Verify a downloaded release manually:**
+## Remove
 
 ```bash
-brew install minisign
-VERSION=1.4.4   # whichever version you downloaded
-curl -fLO "https://github.com/RobertIlisei/MARVIN/releases/download/v${VERSION}/MARVIN-${VERSION}-arm64.zip"
-curl -fLO "https://github.com/RobertIlisei/MARVIN/releases/download/v${VERSION}/MARVIN-${VERSION}-arm64.zip.minisig"
-curl -fLO https://raw.githubusercontent.com/RobertIlisei/MARVIN/main/.minisign-pubkey
-minisign -V -p .minisign-pubkey -m "MARVIN-${VERSION}-arm64.zip"
+brew uninstall --cask robertilisei/marvin/marvin-ai
 ```
 
-A successful verify prints `Signature and comment signature verified` and exits 0.
+With `--zap`, its logs, caches and window settings go too. Your conversations, costs and settings stay in `~/.marvin`. Delete that folder yourself if you want them gone; an API key you saved in MARVIN is in it.
 
-The cask install path (`brew install --cask marvin-ai`) does not yet auto-verify — Phase 2 of ADR-0026 will add a `preflight` step. Until then, manual verification is the canonical path for users who care.
+## Everything else
 
-See [ADR-0026](https://github.com/RobertIlisei/MARVIN/blob/main/docs/decisions/0026-release-artefact-signing-minisign.md) for the full signing model.
+The [code repository](https://github.com/RobertIlisei/MARVIN-Rust) has the source, the [guides](https://github.com/RobertIlisei/MARVIN-Rust/tree/main/docs), the [downloads](https://github.com/RobertIlisei/MARVIN-Rust/releases) and the [issues](https://github.com/RobertIlisei/MARVIN-Rust/issues). Report a problem there, also one with this cask. For a vulnerability, follow its [security policy](https://github.com/RobertIlisei/MARVIN-Rust/blob/main/SECURITY.md).
 
-## Bumping the version
-
-When a new MARVIN release ships:
-
-1. Find the new release at https://github.com/RobertIlisei/MARVIN/releases — the workflow attaches `MARVIN-<version>-arm64.zip`; its SHA-256 is the asset digest (or compute it locally with `shasum -a 256`).
-2. In `Casks/marvin-ai.rb`:
-   - Bump `version "<new>"`
-   - Replace the `sha256` with the new release's hash (Homebrew refuses to install a cask whose downloaded zip doesn't match).
-3. Commit + push. Users get the update next time they `brew upgrade --cask marvin-ai`.
+MARVIN and this tap are under the [MIT licence](./LICENSE).

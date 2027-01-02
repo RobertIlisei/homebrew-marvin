@@ -1,140 +1,50 @@
-# Homebrew cask for MARVIN — the pair-programming AI assistant.
+# The token is `marvin-ai` because another app in Homebrew's own list has `marvin`.
 #
-# Backed by GitHub Releases on https://github.com/RobertIlisei/MARVIN.
-# The release artefact is built by .github/workflows/release.yml in
-# that repo (an ad-hoc-signed MARVIN.app with a bundled Node runtime
-# and Next.js sidecar; see ADR-0023).
+# This file is kept in MARVIN's repository as packaging/homebrew/marvin-ai.rb, and
+# each release copies it unchanged to Casks/marvin-ai.rb of the tap,
+# RobertIlisei/homebrew-marvin. Change it there, not in the tap.
 #
-# Why brew (and not a raw download): MARVIN.app is ad-hoc signed, not
-# notarized. Modern Homebrew QUARANTINES casks by default, and on
-# macOS 26 a quarantined ad-hoc bundle is rejected with
-# "“MARVIN.app” is damaged and can't be opened" — so the `postflight`
-# below strips `com.apple.quarantine` after install, taking the user
-# from `brew install` to a working double-click. ADR-0023 §Distribution.
-#
-# Bumping the version: tag the release in the MARVIN repo, wait for
-# release.yml to publish the .zip, copy the printed sha256 from the
-# Actions log into `sha256` below, push.
-
-# NOTE: cask token is `marvin-ai`, not `marvin` — the homebrew-cask
-# core repo already ships a `marvin` cask for "Amazing Marvin" (a
-# personal-productivity app), so an unqualified `brew install marvin`
-# would resolve to that one. The disambiguating `-ai` suffix keeps
-# the brand recognisable while making `brew install --cask marvin-ai`
-# unambiguous.
-
-# Minisign public key for release-artefact verification (ADR-0026).
-# Single source of truth at install time. Mirrored in this tap's
-# README.md and in the MARVIN repo's `.minisign-pubkey` file at
-# https://github.com/RobertIlisei/MARVIN/blob/main/.minisign-pubkey .
-# Three pinned copies across two repos — a tap-compromise that
-# swapped this constant would be visibly inconsistent with the
-# MARVIN repo's copy. The rotation procedure is documented in
-# ADR-0026; key fingerprint 0794CFDFA5E629D5.
-#
-# Phase 1 (current): pubkey is published for manual verification;
-# the cask install path does NOT auto-verify yet. Phase 2 will add
-# a `preflight` step running `minisign -V` before extracting.
-MARVIN_MINISIGN_PUBKEY = <<~PUBKEY.freeze
-  untrusted comment: minisign public key 0794CFDFA5E629D5
-  RWTVKeal38+UBwQ3tC8ETdPZkv8fFLchoXdtwi7UI9XMhaJWuUwx4QAQ
-PUBKEY
-
+# The app is not notarized, and nothing here takes the quarantine mark off: the
+# user decides in System Settings whether macOS may open it.
 cask "marvin-ai" do
-  version "1.4.4"
+  version "1.5.0"
+  sha256 "cb9579e4df2a56ab91e9ae58af66b1fc75bf87e55d4e8fc9be919e758c27fba4"
 
-  # The release workflow stamps this sha into the run summary. Bump
-  # it whenever you bump `version` above — Homebrew refuses to install
-  # a cask whose downloaded zip doesn't match.
-  #
-  # Every release since v0.1.10 carries a .minisig sidecar at the
-  # same URL + ".minisig" suffix. The signature is verifiable against
-  # MARVIN_MINISIGN_PUBKEY (above) — Phase 1 of ADR-0026. Phase 2
-  # will add a `preflight` step that auto-verifies before extracting.
-  sha256 "c9add6a0b397034b6962213220c428fe92955e0674440e60c688a7647055eb94"
-
-  url "https://github.com/RobertIlisei/MARVIN/releases/download/v#{version}/MARVIN-#{version}-arm64.zip"
-
+  url "https://github.com/RobertIlisei/MARVIN-Rust/releases/download/v#{version}/MARVIN-#{version}-arm64.zip"
   name "MARVIN"
-  desc "Pair-programming AI assistant for macOS"
-  homepage "https://github.com/RobertIlisei/MARVIN"
+  desc "Pair-programming assistant that works on your projects"
+  homepage "https://github.com/RobertIlisei/MARVIN-Rust"
 
-  # Apple Silicon only for now. Adding x86_64 means a second build
-  # path in release.yml and a second SHA — defer until someone asks.
   depends_on arch: :arm64
   depends_on macos: :sonoma
 
-  # ── Install location: ~/Applications, not /Applications ──────────────
-  #
-  # macOS 26 (Tahoe) enforces a kernel-level Gatekeeper check that
-  # kills ad-hoc-signed bundles launched from `/Applications` —
-  # process spawns and is immediately killed (RSS stays ~32 KB, no
-  # UI, no logs). The same bundle launched from `~/Applications`
-  # runs normally because user-scope Applications is exempt from
-  # that specific check. See ADR-0027 in the MARVIN repo:
-  #
-  #   https://github.com/RobertIlisei/MARVIN/blob/main/docs/decisions/0027-macos-26-gatekeeper-user-applications.md
-  #
-  # `target:` instructs Homebrew to symlink/copy the bundle to that
-  # exact path. Spotlight, Launchpad, Finder, and the Dock all
-  # recognise `~/Applications` as an Apple-standard app install
-  # location — there is no functional difference for the user
-  # beyond where the bundle physically lives.
-  app "MARVIN.app", target: "~/Applications/MARVIN.app"
+  # macOS 26 ends an app that is signed ad hoc when it starts from /Applications.
+  app "MARVIN.app", target: "#{Dir.home}/Applications/MARVIN.app"
 
-  # ── Strip quarantine so the ad-hoc bundle launches ──────────────────
-  #
-  # Homebrew quarantines cask artifacts by default. MARVIN is ad-hoc
-  # signed (no Apple Developer ID, not notarized), and on macOS 26 a
-  # quarantined ad-hoc app is killed by Gatekeeper with the misleading
-  # "“MARVIN.app” is damaged and can't be opened. You should move it to
-  # the Bin." Stripping com.apple.quarantine clears that — the ad-hoc
-  # signature itself is valid and satisfies its Designated Requirement.
-  #
-  # must_succeed: false — the bundled sidecar's pnpm tree contains a
-  # couple of dangling optional-dep symlinks (sharp's @img/*), which make
-  # `xattr -r` exit non-zero even though every real file is cleared. That
-  # exit code must not abort the install.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args:         ["-d", "-r", "com.apple.quarantine",
-                                  File.expand_path("~/Applications/MARVIN.app")],
-                   must_succeed: false
-  end
+  # Homebrew does this when it removes MARVIN, not when it upgrades it.
+  uninstall quit: "net.marvin.macos"
 
-  # Clean up MARVIN's per-user state on `brew uninstall --zap`. The
-  # `app:` line above already removes ~/Applications/MARVIN.app on a
-  # plain uninstall; `zap` is the optional extra that wipes the data
-  # directory + log file + the legacy launchd agent (in case the user
-  # ever ran the developer install with --launchd), and a stale
-  # /Applications/MARVIN.app from a pre-0.1.12 install.
+  # Not here on purpose: ~/.marvin. It holds the user's conversations, costs,
+  # settings and, if one was saved, an API key. The caveats say how to remove it.
   zap trash: [
-    "~/.marvin",
-    "~/Library/Logs/MARVIN",
-    "~/Library/LaunchAgents/net.marvin.desktop.server.plist",
-    "~/Library/Application Support/MARVIN",
     "~/Library/Caches/net.marvin.macos",
+    "~/Library/Logs/MARVIN",
     "~/Library/Preferences/net.marvin.macos.plist",
-    "/Applications/MARVIN.app",
   ]
 
   caveats <<~EOS
-    MARVIN.app installs to ~/Applications (not /Applications) — required
-    on macOS 26 where the kernel-level Gatekeeper kills ad-hoc-signed
-    bundles in /Applications. ADR-0027 has the technical detail.
+    MARVIN is not notarized by Apple, so macOS does not open it at first:
+      1. Open MARVIN from ~/Applications. macOS refuses.
+      2. Within an hour, open System Settings > Privacy & Security, scroll to
+         Security and choose Open Anyway.
+    Do this only if you trust where you got MARVIN. macOS may ask again after an
+    upgrade.
 
-    First launch — one-time Gatekeeper step:
-      1. Double-click MARVIN.app (Finder, Spotlight, or Launchpad).
-      2. macOS shows "Apple could not verify MARVIN.app…" — click Done.
-      3. Open System Settings → Privacy & Security → scroll to Security.
-      4. Find "MARVIN.app was blocked from use…" → click Open Anyway.
-      5. Authorize with Touch ID or your password. You do this once.
+    MARVIN needs Claude Code 2.1.354 or newer, which it neither contains nor
+    installs. Anthropic describes how to get it:
+      https://code.claude.com/docs/en/setup
 
-    MARVIN works with your Claude Code login (`claude auth login`) or
-    with an API key from the Claude Console or OpenRouter, which you
-    paste in MARVIN → Settings → Authentication.
-
-    See:
-      https://github.com/RobertIlisei/MARVIN#installation
+    Your conversations, costs and settings are in ~/.marvin. Neither uninstall
+    nor --zap removes them. If you want them gone, delete that folder yourself.
   EOS
 end
